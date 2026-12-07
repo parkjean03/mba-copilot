@@ -19,6 +19,7 @@ import ReactMarkdown from 'react-markdown';
 import DocumentTree from './components/DocumentTree';
 import PasswordGate from './components/PasswordGate';
 import SetupDiagnostics from './components/SetupDiagnostics';
+import StudyMode from './components/StudyMode';
 import SettingsModal, { loadSettings } from './components/SettingsModal';
 import type {
   ChatResponse,
@@ -116,6 +117,7 @@ function writeStoredList(key: string, list: string[]): void {
 }
 
 export default function Home() {
+  const [studyMode, setStudyMode] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -863,7 +865,7 @@ export default function Home() {
             >
               <Menu className="w-5 h-5 text-slate-600" />
             </button>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h1 className="text-xl font-semibold text-slate-800">MBA Copilot</h1>
               <div className="flex items-center gap-3">
                 <p className="text-sm text-slate-500 hidden sm:block">
@@ -899,13 +901,13 @@ export default function Home() {
                 )}
               </div>
             </div>
-            <button
+            {!studyMode && <button
               onClick={handleNewChat}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
               title="New Chat"
             >
               <MessageSquarePlus className="w-5 h-5 text-slate-600" />
-            </button>
+            </button>}
             <button
               onClick={() => setSettingsOpen(true)}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
@@ -915,6 +917,29 @@ export default function Home() {
             </button>
           </header>
 
+          <nav aria-label="Copilot mode" className="flex gap-5 border-b border-slate-200 bg-white px-6">
+            {(['Chat', 'Study Mode'] as const).map((label) => {
+              const active = studyMode === (label === 'Study Mode');
+              return (
+                <button key={label} type="button" aria-pressed={active}
+                  onClick={() => setStudyMode(label === 'Study Mode')}
+                  className={`border-b-2 py-3 text-sm font-semibold ${active
+                    ? 'border-columbia-600 text-columbia-700'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'}`}>
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+          <div hidden={!studyMode} className="flex-1 overflow-y-auto">
+            <StudyMode
+              documentIds={documents.filter((doc) => selectedDocIds.includes(doc.id)).map((doc) => doc.id)}
+              settings={settings}
+              ready={documentsLoaded && !treeWork && !isUploading}
+            />
+          </div>
+
+          <div className={studyMode ? 'hidden' : 'flex min-h-0 flex-1 flex-col'}>
           {/* Messages */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
             {messages.length === 0 ? (
@@ -1056,6 +1081,7 @@ export default function Home() {
                 <Send className="w-5 h-5" />
               </button>
             </form>
+          </div>
           </div>
         </main>
         </div>
